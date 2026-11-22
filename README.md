@@ -7,18 +7,18 @@
 
 <!--Technology Stack Badges -->
 <p>
-<img src="https://shields.io" alt="Java 25" />
-<img src="https://shields.io"  alt="Spring Boot" />
-<img src="https://shields.io" alt="MongoDB" />
-<img src="https://shields.io" alt="M-Pesa KCB Buni" />
-<img src="https://shields.io" alt="Visa & Card" />
+<img src="https://img.shields.io/badge/Java-25-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java 25" />
+<img src="https://img.shields.io/badge/Spring_Boot-3.5.6-6DB33F?style=for-the-badge&logo=springboot&logoColor=white"  alt="Spring Boot" />
+<img src="https://img.shields.io/badge/MongoDB-Database-47A248?style=for-the-badge&logo=mongodb&logoColor=white" alt="MongoDB" />
+<img src="https://img.shields.io/badge/M--Pesa_KCB_Buni-Payments-00A651?style=for-the-badge&logo=safaricom&logoColor=white" alt="M-Pesa KCB Buni" />
+<img src="https://img.shields.io/badge/Visa_&_Card-Payments-1A1F71?style=for-the-badge&logo=visa&logoColor=white" alt="Visa & Card" />
 </p>
 
 <!--System status Badges--> 
 <p>
-<img src="https://shields.io" alt="Region" />
-<img src="https://shields.io" alt="Security" />
-<img src="https://shields.io" alt="Status" />
+<img src="https://img.shields.io/badge/Region-Kenya-EA4335?style=for-the-badge&logo=googlemaps&logoColor=white" alt="Region" />
+<img src="https://img.shields.io/badge/Security-JWT_&_OAuth2-000000?style=for-the-badge&logo=auth0&logoColor=white" alt="Security" />
+<img src="https://img.shields.io/badge/Status-Active-success?style=for-the-badge&logo=githubactions&logoColor=white" alt="Status" />
 </p>
 
 </div>
