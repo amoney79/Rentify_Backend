@@ -52,6 +52,7 @@ class PaymentControllerTest {
 
         ArgumentCaptor<PaymentRequest> paymentCaptor = ArgumentCaptor.forClass(PaymentRequest.class);
         verify(paymentRepository).save(paymentCaptor.capture());
+        assertEquals("ws_CO_123", paymentCaptor.getValue().getReference());
         assertEquals("254712345678", paymentCaptor.getValue().getPhoneNumber());
         assertEquals("MPESA", paymentCaptor.getValue().getPaymentMethod());
         assertEquals("PENDING", paymentCaptor.getValue().getStatus());

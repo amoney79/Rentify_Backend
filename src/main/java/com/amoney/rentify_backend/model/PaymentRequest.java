@@ -59,7 +59,7 @@ public class PaymentRequest {
     public String getReference() {
         return reference;
     }
-    public void setReference(String Reference) {
+    public void setReference(String reference) {
         this.reference = reference;
     }
 
