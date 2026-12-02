@@ -15,7 +15,7 @@ public class OCRService {
             tesseract.setLanguage("eng");
             return tesseract.doOCR(file);
         }catch (Exception e) {
-            throw new RuntineException(e);
+            throw new RuntimeException(e);
         }
     }
 }
