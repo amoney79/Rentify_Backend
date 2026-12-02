@@ -16,8 +16,7 @@ public class OcrController {
     private final OCRService ocrService;
 
     @PostMapping
-    public String upload(
-            @RequestParam MultipartFile file) throws IOException {
+    public String upload( @RequestParam MultipartFile file) throws IOException {
 
         File temp = File.createTempFile("ocr", ".jpg");
 
