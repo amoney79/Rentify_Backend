@@ -20,6 +20,6 @@ public class OcrController {
           File temp = File.createTempFile ("Ocr",  ".jpg");
           file.transferTo(temp);
 
-          return
+          return ocrSer
      }
 }
