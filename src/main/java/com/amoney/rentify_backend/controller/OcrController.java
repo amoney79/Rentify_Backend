@@ -13,7 +13,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class OcrController {
 
-    private final OcrService ocrService;
+    private final OService ocrService;
 
     @PostMapping
     public String upload(
