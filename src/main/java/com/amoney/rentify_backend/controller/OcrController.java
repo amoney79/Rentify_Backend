@@ -8,5 +8,7 @@ public class OcrController {
      private final OcrController ocrController;
 
      @PostMappig
-     public String upload()
+     public String upload(
+          
+     )
 }
