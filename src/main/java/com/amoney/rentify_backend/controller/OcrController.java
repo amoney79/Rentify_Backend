@@ -17,6 +17,6 @@ public class OcrController {
      @PostMapping
      public String upload(RequestParam MultipartFile file) throws IOException {
 
-          file
+          File temp = 
      }
 }
