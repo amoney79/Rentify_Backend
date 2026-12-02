@@ -12,14 +12,19 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class OcrController {
 
-     private final OcrController ocrController;
+    private final OcrService ocrService;
 
-     @PostMapping
-     public String upload(RequestParam MultipartFile file) throws IOException {
+    @PostMapping
+    public String upload(
+            @RequestParam MultipartFile file)
+            throws IOException {
 
-          File temp = File.createTempFile ("Ocr",  ".jpg");
-          file.transferTo(temp);
+        File temp = File.createTempFile(
+                "ocr", ".jpg"
+        );
 
-          return ocrService.extractTex(temp);
-     }
+        file.transferTo(temp);
+
+        return ocrService.extractText(temp);
+    }
 }
