@@ -18,8 +18,7 @@ public class OcrController {
     public String upload(
             @RequestParam MultipartFile file) throws IOException {
 
-        File temp = File.createTempFile("ocr", ".jpg"
-        );
+        File temp = File.createTempFile("ocr", ".jpg");
 
         file.transferTo(temp);
 
