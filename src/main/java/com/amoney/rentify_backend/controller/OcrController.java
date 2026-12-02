@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/ocr")
+
 public class OcrController {
 
      private final OcrController ocrController;
