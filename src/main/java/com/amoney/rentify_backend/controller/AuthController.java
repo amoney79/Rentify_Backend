@@ -12,6 +12,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import static java.util.Locale.ROOT;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -38,11 +39,15 @@ public class AuthController {
 
     @PostMapping("/register")
     public ResponseEntity<?> register(@RequestBody Map<String, String> request) {
-        String email = request.get("email");
+        String rawEmail = request.get("email");
         String password = request.get("password");
         String fullName = request.get("fullName");
         String phone = request.get("phone");
         String roleStr = request.getOrDefault("role", "ROLE_TENANT");
+
+        String email = rawEmail  ==   null 
+            ? null 
+            : rawEmail.toLowerCase(ROOT);
 
         if (email == null || email.isBlank() || password == null || password.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("error", "Email and password are required"));
@@ -62,7 +67,9 @@ public class AuthController {
         User user = User.builder()
                 .email(email.toLowerCase().trim())
                 .password(passwordEncoder.encode(password))
-                .fullName(fullName != null ? fullName : email.split("@")[0])
+                .fullName(fullName != null ? fullName.isBlank() 
+                    ? email.split("@")[0] 
+                    : fullName.trim() : email.split("@")[0])
                 .phone(phone)
                 .role(role)
                 .build();
