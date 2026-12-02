@@ -1,0 +1,10 @@
+
+@RestController
+@RequestMapping("/api/ocr")
+@RequiredArgsContructor
+public class OcrController {
+
+     private final OcrController ocrController;
+
+     
+}
