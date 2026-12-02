@@ -15,7 +15,7 @@ public class OcrController {
      private final OcrController ocrController;
 
      @PostMapping
-     public String upload(RequestParam MultipartFile file) throw IOException {
+     public String upload(RequestParam MultipartFile file) throws IOException {
 
      }
 }
