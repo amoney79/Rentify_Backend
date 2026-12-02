@@ -7,8 +7,8 @@ public class OcrController {
 
      private final OcrController ocrController;
 
-     @PostMappig
+     @PostMapping
      public String upload(RequestParam MultipartFile file) throw IOException {
-          
+
      }
 }
