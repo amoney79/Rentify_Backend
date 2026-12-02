@@ -8,5 +8,5 @@ public class OcrController {
      private final OcrController ocrController;
 
      @PostMappig
-     
+     public S
 }
