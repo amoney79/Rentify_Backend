@@ -183,5 +183,16 @@
     "name": "kcb.callback.url",
     "type": "java.lang.String",
     "description": "A description for 'kcb.callback.url'"
+  },
+  {
+    "name": "compreFace.api.key",
+    "type": "java.lang.String",
+    "description": "A description for 'compreFace.api.key'"
+  },
+  
+  {
+    "name": "compreFace.api.url",
+    "type": "java.lang.String",
+    "description": "A description for 'compreFace.api.url'"
   }
 ]}
