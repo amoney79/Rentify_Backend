@@ -2,6 +2,7 @@ package com.amoney.rentify_backend.service;
 
 import com.amoney.rentify_backend.dto.FaceAnalysisResult;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -34,10 +35,12 @@ public class CompreFaceApiService {
     @Value("${compreFace.api.key:}")
     private String apiKey;
 
+    @Configuration
     public CompreFaceApiService(RestClient.Builder restClientBuilder) {
         this.restClient = restClientBuilder.build();
     }
 
+    @Bean
     public FaceAnalysisResult compareFaces(byte[] idDocument, byte[] selfie) {
         if (idDocument == null || idDocument.length == 0 || selfie == null || selfie.length == 0) {
             throw new IllegalArgumentException("Both the ID document image and selfie are required for face verification");
