@@ -123,7 +123,8 @@ public class VerificationWorkflowService {
         return saved;
     }
 
-    private void cleanUploadedBlobs(String frontBlob, String backBlob) {
+    @SuppressWarnings("unused")
+private void cleanUploadedBlobs(String frontBlob, String backBlob) {
         if(frontBlob != null && !frontBlob.isBlank()){
                 try{
                         java.nio.file.Files.deleteIfExists(java.nio.file.Paths.get(frontBlob));
