@@ -35,7 +35,6 @@ public class CompreFaceApiService {
     @Value("${compreFace.api.key:}")
     private String apiKey;
 
-    @Configuration
     public CompreFaceApiService(RestClient.Builder restClientBuilder) {
         this.restClient = restClientBuilder.build();
     }
