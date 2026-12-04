@@ -123,6 +123,21 @@ public class VerificationWorkflowService {
         return saved;
     }
 
+    private void cleanUploadedBlobs(String frontBlob, String backBlob) {
+        if(frontBlob != null && !frontBlob.isBlank()){
+                try{
+                        java.nio.file.Files.deleteIfExists(java.nio.file.Paths.get(frontBlob));
+                } catch (Exception ignored) {
+                }
+        }
+        if(backBlob != null && !backBlob.isBlank()){
+                try{
+                        java.nio.file.Files.deleteIfExists(java.nio.file.Paths.get(backBlob));
+                } catch (Exception ignored) {
+                }
+        }
+    }
+
     /**
      * Layer 1 - Step 2: Live Selfie & Biometric Liveness Check
      */
