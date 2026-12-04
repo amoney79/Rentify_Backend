@@ -3,54 +3,207 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Rentify APIs</title>
-<style>
-    body{
-        font-family: Arial, sans-serif;
-        max-width: 800px;
-        margin: 50px auto;
-        padding: 20px;
-        background-color: #f5f5f5;
-    }
-    .container{
-        background-color: white;
-        border-radius: 8px;
-        padding: 30px;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-    }
-    h1{
-        color: #333;
-        border-bottom: 3px solid #4CAF50;
-        padding-bottom: 10px;
-    }
-    .endpoint-list{
-        list-style-type: none;
-        padding: 0;
-    }
-    .endpoint-list li{
-        padding: 10px;
-        margin: 5px 0;
-        background-color: #f9f9f9;
-        border-left: 4px  solid #4CAF50;
-    }
-    code{
-        background-color: #f0f0f0;
-        padding: 2px 6px;
-        border-radius: 3px;
-        font-family:'Courier New', Courier, monospace;
-    }
-</style>
+    <title>Rentify API Status</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: Arial, sans-serif;
+            color: #17212b;
+            background: #f3f6f8;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 32px 18px; }
+        main { max-width: 1180px; margin: 0 auto; }
+        h1 { margin-bottom: 8px; }
+        h2 { margin: 0; font-size: 1.25rem; }
+        p { line-height: 1.55; }
+        .intro, details { background: #fff; border: 1px solid #dce3e8; border-radius: 10px; }
+        .intro { padding: 24px; margin-bottom: 18px; }
+        details { margin: 12px 0; overflow: hidden; }
+        summary { cursor: pointer; padding: 17px 20px; font-weight: 700; }
+        .table-wrap { overflow-x: auto; padding: 0 16px 16px; }
+        table { width: 100%; border-collapse: collapse; min-width: 760px; }
+        th, td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid #e6ebef; }
+        th { background: #f7f9fa; }
+        td:first-child { white-space: nowrap; }
+        code { font-family: Consolas, monospace; overflow-wrap: anywhere; }
+        .status { display: inline-block; padding: 4px 8px; border-radius: 99px; font-size: .82rem; font-weight: 700; white-space: nowrap; }
+        .partial { color: #704b00; background: #fff0c2; }
+        .missing { color: #8c2525; background: #ffe0e0; }
+        .notice { padding: 12px 14px; border-left: 4px solid #d29b19; background: #fff8df; }
+        .notes { padding: 0 24px 18px; }
+        @media (max-width: 600px) {
+            body { padding: 16px 10px; }
+            .intro { padding: 18px; }
+        }
+    </style>
 </head>
 <body>
-        <div class="container">
-            <h1>Rentify APIs</h1>
-            <p>Welcome to the Rentify E-house hunting</p>
+<main>
+    <header class="intro">
+        <h1>Rentify API status</h1>
+        <p>Frontend API contract and implementation status. Use this page to see which expected endpoints are available, incomplete, or still need implementation.</p>
+        <p class="notice"><strong>Important:</strong> Expected routes below are relative to <code>/api/v1</code>, but the current backend controllers use <code>/api</code> (no <code>/v1</code> prefix). A route is <strong>Partial</strong> when a related implementation exists but its route, request/response format, authorization, or behavior differs. <strong>Missing</strong> means no corresponding endpoint is implemented.</p>
+        <p><span class="status partial">Partial</span> Existing route needs alignment or additional behavior. &nbsp; <span class="status missing">Missing</span> Not implemented.</p>
+    </header>
 
+    <details open>
+        <summary>Authentication and accounts</summary>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Method</th><th>Expected endpoint</th><th>Status</th><th>Current backend / notes</th></tr></thead>
+            <tbody>
+            <tr><td>POST</td><td><code>/auth/register</code></td><td><span class="status partial">Partial</span></td><td><code>POST /api/auth/register</code>; returns <code>token</code>, not <code>accessToken</code>; role names use <code>ROLE_...</code>.</td></tr>
+            <tr><td>POST</td><td><code>/auth/login</code></td><td><span class="status partial">Partial</span></td><td><code>POST /api/auth/login</code>; returns <code>token</code>, not <code>accessToken</code>.</td></tr>
+            <tr><td>POST</td><td><code>/auth/refresh</code></td><td><span class="status missing">Missing</span></td><td>No refresh-token route.</td></tr>
+            <tr><td>POST</td><td><code>/auth/logout</code></td><td><span class="status missing">Missing</span></td><td>No token/session revocation route.</td></tr>
+            <tr><td>GET</td><td><code>/auth/me</code></td><td><span class="status partial">Partial</span></td><td><code>GET /api/auth/me</code>; returns the current user, but the response shape differs.</td></tr>
+            <tr><td>PATCH</td><td><code>/users/me</code></td><td><span class="status missing">Missing</span></td><td>No profile-update route.</td></tr>
+            <tr><td>POST</td><td><code>/auth/password/forgot</code></td><td><span class="status missing">Missing</span></td><td>No password-reset request route.</td></tr>
+            <tr><td>POST</td><td><code>/auth/password/reset</code></td><td><span class="status missing">Missing</span></td><td>No password-reset route.</td></tr>
+            <tr><td>PATCH</td><td><code>/users/me/password</code></td><td><span class="status missing">Missing</span></td><td>No change-password route.</td></tr>
+            </tbody>
+        </table></div>
+    </details>
 
-            <h2>API Endpoint Available</h2>
-            <ul calss="endpoiint-list">
-                <li><code>GET /api/payments</code> - GET payments details</li>
-            </ul>
+    <details>
+        <summary>Property marketplace</summary>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Method</th><th>Expected endpoint</th><th>Status</th><th>Current backend / notes</th></tr></thead>
+            <tbody>
+            <tr><td>GET</td><td><code>/properties</code></td><td><span class="status partial">Partial</span></td><td><code>GET /api/properties</code> returns all properties without search, filters, or pagination. Public feed: <code>GET /api/properties/public</code>.</td></tr>
+            <tr><td>GET</td><td><code>/properties/{propertyId}</code></td><td><span class="status partial">Partial</span></td><td><code>GET /api/properties/{id}</code> exists; response is smaller than the contract and does not enforce public visibility.</td></tr>
+            <tr><td>POST</td><td><code>/landlord/properties</code></td><td><span class="status partial">Partial</span></td><td><code>POST /api/properties</code> creates a property; verified landlord/agent requirements are not enforced.</td></tr>
+            <tr><td>PATCH</td><td><code>/landlord/properties/{propertyId}</code></td><td><span class="status missing">Missing</span></td><td>No property-edit route.</td></tr>
+            <tr><td>DELETE</td><td><code>/landlord/properties/{propertyId}</code></td><td><span class="status missing">Missing</span></td><td>No property archive/delete route.</td></tr>
+            <tr><td>POST</td><td><code>/uploads/property-images</code></td><td><span class="status missing">Missing</span></td><td>No listing-image upload route.</td></tr>
+            <tr><td>GET</td><td><code>/landlord/properties</code></td><td><span class="status missing">Missing</span></td><td>No owner-scoped property list.</td></tr>
+            <tr><td>PUT</td><td><code>/landlord/properties/{propertyId}/availability</code></td><td><span class="status missing">Missing</span></td><td>No availability-management route.</td></tr>
+            <tr><td>POST</td><td><code>/landlord/properties/{propertyId}/promotion</code></td><td><span class="status missing">Missing</span></td><td>No promotion/featured-listing route.</td></tr>
+            <tr><td>GET</td><td><code>/users/me/favorites</code></td><td><span class="status missing">Missing</span></td><td>No favorites API.</td></tr>
+            <tr><td>PUT</td><td><code>/users/me/favorites/{propertyId}</code></td><td><span class="status missing">Missing</span></td><td>No favorites API.</td></tr>
+            <tr><td>DELETE</td><td><code>/users/me/favorites/{propertyId}</code></td><td><span class="status missing">Missing</span></td><td>No favorites API.</td></tr>
+            <tr><td>GET</td><td><code>/properties/{propertyId}/reviews</code></td><td><span class="status missing">Missing</span></td><td>No reviews API.</td></tr>
+            <tr><td>POST</td><td><code>/properties/{propertyId}/reviews</code></td><td><span class="status missing">Missing</span></td><td>No reviews API.</td></tr>
+            </tbody>
+        </table></div>
+    </details>
+
+    <details>
+        <summary>Viewings and bookings</summary>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Method</th><th>Expected endpoint</th><th>Status</th><th>Current backend / notes</th></tr></thead>
+            <tbody>
+            <tr><td>GET</td><td><code>/properties/{propertyId}/viewing-slots</code></td><td><span class="status missing">Missing</span></td><td>No slot-availability endpoint.</td></tr>
+            <tr><td>POST</td><td><code>/viewings</code></td><td><span class="status partial">Partial</span></td><td><code>POST /api/viewings/schedule</code> expects <code>propertyId</code>, <code>viewingDate</code>, <code>viewingTime</code>, and <code>notes</code>. It does not check/reserve slots or calculate viewing payment.</td></tr>
+            <tr><td>GET</td><td><code>/viewings/me</code></td><td><span class="status partial">Partial</span></td><td><code>GET /api/viewings/my-requests</code>; different route and response shape.</td></tr>
+            <tr><td>GET</td><td><code>/viewings/{viewingId}</code></td><td><span class="status missing">Missing</span></td><td>No single-viewing lookup route.</td></tr>
+            <tr><td>PATCH</td><td><code>/landlord/viewings/{viewingId}</code></td><td><span class="status partial">Partial</span></td><td><code>POST /api/viewings/{id}/respond</code> exists, but uses another method/path and does not verify respondent participation.</td></tr>
+            <tr><td>POST</td><td><code>/landlord/viewings/{viewingId}/check-in</code></td><td><span class="status missing">Missing</span></td><td>No check-in route.</td></tr>
+            <tr><td>POST</td><td><code>/viewings/{viewingId}/cancel</code></td><td><span class="status missing">Missing</span></td><td>No cancellation route.</td></tr>
+            </tbody>
+        </table></div>
+    </details>
+
+    <details>
+        <summary>Payments and receipts</summary>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Method</th><th>Expected endpoint</th><th>Status</th><th>Current backend / notes</th></tr></thead>
+            <tbody>
+            <tr><td>POST</td><td><code>/payments</code></td><td><span class="status partial">Partial</span></td><td>Legacy <code>POST /api/payments/pay</code> starts M-Pesa using client-supplied amount/phone; it is not linked to a viewing.</td></tr>
+            <tr><td>GET</td><td><code>/payments/{paymentId}</code></td><td><span class="status partial">Partial</span></td><td><code>GET /api/payments/status/{reference}</code> reads by provider reference, not payment ID, and is public.</td></tr>
+            <tr><td>GET</td><td><code>/viewings/{viewingId}/receipt</code></td><td><span class="status missing">Missing</span></td><td>No receipt endpoint.</td></tr>
+            <tr><td>POST</td><td><code>/payments/{paymentId}/refund</code></td><td><span class="status missing">Missing</span></td><td>No refund endpoint.</td></tr>
+            <tr><td>POST</td><td><code>/webhooks/payments/{provider}</code></td><td><span class="status partial">Partial</span></td><td><code>POST /api/payments/callback</code> handles M-Pesa callbacks but does not verify provider signatures.</td></tr>
+            <tr><td>POST</td><td><code>/payments</code> (card)</td><td><span class="status missing">Missing</span></td><td><code>POST /api/payments/card</code> exists but returns <code>501 Not Implemented</code>.</td></tr>
+            </tbody>
+        </table></div>
+    </details>
+
+    <details>
+        <summary>Identity verification (KYC)</summary>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Method</th><th>Expected endpoint</th><th>Status</th><th>Current backend / notes</th></tr></thead>
+            <tbody>
+            <tr><td>POST</td><td><code>/kyc/identity</code></td><td><span class="status partial">Partial</span></td><td><code>POST /api/verification/identity/upload-id</code>; multipart fields: <code>frontFile</code>, optional <code>backFile</code>, <code>idNumber</code>, and <code>documentType</code>.</td></tr>
+            <tr><td>POST</td><td><code>/kyc/identity/{verificationId}/liveness</code></td><td><span class="status partial">Partial</span></td><td><code>POST /api/verification/identity/biometric-check</code> compares selfie to stored ID with CompreFace; no liveness/spoof detection.</td></tr>
+            <tr><td>GET</td><td><code>/kyc/identity/{verificationId}</code></td><td><span class="status missing">Missing</span></td><td>No lookup by verification ID.</td></tr>
+            <tr><td>GET</td><td><code>/users/me/verification</code></td><td><span class="status partial">Partial</span></td><td><code>GET /api/verification/identity/status</code> returns the current user's status under another path/shape.</td></tr>
+            </tbody>
+        </table></div>
+        <div class="notes">
+            <p>Property ownership routes also exist: <code>POST /api/verification/property/submit</code> and <code>GET /api/verification/property/status/{propertyId}</code>.</p>
+            <p>OCR/CompreFace requires <code>COMPRFACE_API_URL</code>, <code>COMPRFACE_API_KEY</code>, and Tesseract. This flow does not assess biometric liveness.</p>
         </div>
+    </details>
+
+    <details>
+        <summary>Chat and real-time messaging</summary>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Method</th><th>Expected endpoint</th><th>Status</th><th>Current backend / notes</th></tr></thead>
+            <tbody>
+            <tr><td>GET</td><td><code>/conversations</code></td><td><span class="status partial">Partial</span></td><td><code>GET /api/chat/conversations</code>; response differs and may include a hard-coded demo conversation.</td></tr>
+            <tr><td>POST</td><td><code>/conversations</code></td><td><span class="status missing">Missing</span></td><td>No create/find conversation endpoint.</td></tr>
+            <tr><td>GET</td><td><code>/conversations/{conversationId}</code></td><td><span class="status missing">Missing</span></td><td>No conversation-header endpoint.</td></tr>
+            <tr><td>GET</td><td><code>/conversations/{conversationId}/messages</code></td><td><span class="status partial">Partial</span></td><td><code>GET /api/chat/conversations/{conversationId}/messages</code> exists but does not check conversation membership.</td></tr>
+            <tr><td>POST</td><td><code>/conversations/{conversationId}/messages</code></td><td><span class="status partial">Partial</span></td><td><code>POST /api/chat/messages</code> exists; it takes <code>recipientId</code> in the body instead of conversation ID in the path.</td></tr>
+            <tr><td>POST</td><td><code>/conversations/{conversationId}/read</code></td><td><span class="status partial">Partial</span></td><td><code>POST /api/chat/conversations/{conversationId}/read</code>; does not verify the current user is a participant.</td></tr>
+            <tr><td>POST</td><td><code>/uploads/chat-attachments</code></td><td><span class="status partial">Partial</span></td><td><code>POST /api/chat/messages/upload</code>; returns <code>blobName</code>/<code>url</code>, not an attachment ID, and does not associate it to a conversation.</td></tr>
+            <tr><td>POST</td><td><code>/conversations/{conversationId}/typing</code></td><td><span class="status missing">Missing</span></td><td>No typing-indicator route or event.</td></tr>
+            </tbody>
+        </table></div>
+        <div class="notes">
+            <p>WebSocket endpoints: <code>/ws</code> and <code>/ws-sockjs</code>. STOMP application destinations: <code>/app/chat.send</code> and <code>/app/webrtc.signal</code>; saved messages broadcast to <code>/topic/messages/{conversationId}</code>.</p>
+            <p>The expected conversation topics and typing destination are not implemented. WebSocket authorization and conversation-membership checks are also missing.</p>
+        </div>
+    </details>
+
+    <details>
+        <summary>Landlord/agent dashboard</summary>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Method</th><th>Expected endpoint</th><th>Status</th><th>Current backend / notes</th></tr></thead>
+            <tbody>
+            <tr><td>GET</td><td><code>/landlord/dashboard</code></td><td><span class="status missing">Missing</span></td><td>No landlord dashboard endpoint.</td></tr>
+            <tr><td>GET</td><td><code>/landlord/viewings</code></td><td><span class="status missing">Missing</span></td><td>No owner-scoped viewing queue.</td></tr>
+            <tr><td>GET</td><td><code>/landlord/properties</code></td><td><span class="status missing">Missing</span></td><td>No owner-scoped property list.</td></tr>
+            <tr><td>POST</td><td><code>/landlord/properties</code></td><td><span class="status partial">Partial</span></td><td>Generic <code>POST /api/properties</code> exists; role and verification requirements are not enforced.</td></tr>
+            <tr><td>PATCH</td><td><code>/landlord/properties/{propertyId}</code></td><td><span class="status missing">Missing</span></td><td>No property-edit route.</td></tr>
+            <tr><td>POST</td><td><code>/landlord/properties/{propertyId}/promotion</code></td><td><span class="status missing">Missing</span></td><td>No promotion route.</td></tr>
+            </tbody>
+        </table></div>
+    </details>
+
+    <details>
+        <summary>Admin and verification review</summary>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Method</th><th>Expected endpoint</th><th>Status</th><th>Current backend / notes</th></tr></thead>
+            <tbody>
+            <tr><td>GET</td><td><code>/admin/dashboard</code></td><td><span class="status partial">Partial</span></td><td><code>GET /api/admin/metrics</code>; response contains placeholder metrics and has a different shape.</td></tr>
+            <tr><td>GET</td><td><code>/admin/verifications</code></td><td><span class="status partial">Partial</span></td><td><code>GET /api/admin/verifications</code>; supports role/search filters, not expected status/type filters.</td></tr>
+            <tr><td>GET</td><td><code>/admin/verifications/{verificationId}</code></td><td><span class="status partial">Partial</span></td><td><code>GET /api/admin/verifications/{id}</code> returns an ownership dossier, not a unified identity/partner review object.</td></tr>
+            <tr><td>POST</td><td><code>/admin/verifications/{verificationId}/decision</code></td><td><span class="status partial">Partial</span></td><td><code>POST /api/admin/verifications/{id}/action</code>; different route/body for approve, reject, escalate, or request documents.</td></tr>
+            <tr><td>GET</td><td><code>/admin/users</code></td><td><span class="status missing">Missing</span></td><td>No admin user-search route.</td></tr>
+            <tr><td>PATCH</td><td><code>/admin/users/{userId}</code></td><td><span class="status missing">Missing</span></td><td>No admin user-management route.</td></tr>
+            <tr><td>POST</td><td><code>/admin/users/{userId}/badge</code></td><td><span class="status missing">Missing</span></td><td>No badge-management route.</td></tr>
+            </tbody>
+        </table></div>
+        <div class="notes">
+            <p>Current admin routes require <code>ADMIN</code> or <code>VERIFICATION_OFFICER</code>. Additional route: <code>GET /api/admin/audit-logs</code>.</p>
+        </div>
+    </details>
+
+    <details>
+        <summary>Other existing routes not in the frontend contract</summary>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Method</th><th>Endpoint</th><th>Purpose</th></tr></thead>
+            <tbody>
+            <tr><td>GET</td><td><code>/api/chat/webrtc/ice-servers</code></td><td>Return WebRTC ICE server configuration.</td></tr>
+            <tr><td>POST</td><td><code>/api/ocr</code></td><td>Extract text from an uploaded document using Tesseract.</td></tr>
+            <tr><td>GET</td><td><code>/data/storage/{blobName}</code></td><td>Serve a locally stored upload.</td></tr>
+            </tbody>
+        </table></div>
+    </details>
+
+    <p class="notes">Rows marked <strong>Missing</strong> need implementation before the frontend can call the expected contract. Rows marked <strong>Partial</strong> need route/shape alignment and may also need the security or business-rule work described above.</p>
+</main>
 </body>
 </html>

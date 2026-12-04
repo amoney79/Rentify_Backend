@@ -1,8 +1,10 @@
 package com.amoney.rentify_backend;
 
 import com.amoney.rentify_backend.dto.FaceAnalysisResult;
+import com.amoney.rentify_backend.config.RestClientConfiguration;
 import com.amoney.rentify_backend.service.CompreFaceApiService;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -18,6 +20,16 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 class CompreFaceApiServiceTest {
+
+    @Test
+    void applicationContextCanCreateCompreFaceService() {
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
+            context.register(RestClientConfiguration.class, CompreFaceApiService.class);
+            context.refresh();
+
+            org.junit.jupiter.api.Assertions.assertNotNull(context.getBean(CompreFaceApiService.class));
+        }
+    }
 
     @Test
     void comparesUploadedImagesAndReturnsBestSimilarityWithoutInventingLiveness() {
