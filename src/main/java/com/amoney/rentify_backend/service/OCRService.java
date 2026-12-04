@@ -57,7 +57,7 @@ public class OCRService {
     private Tesseract createTesseract() {
         Tesseract tesseract = new Tesseract();
         if (tessdataPath != null && !tessdataPath.isBlank()) {
-            tesseract.setDatapath(tessdataPath);
+            tesseract.setDatapath("C:\\Users\\macke\\Rentify_Backend\\data\\tessdata");
         }
         tesseract.setLanguage("eng");
         return tesseract;
