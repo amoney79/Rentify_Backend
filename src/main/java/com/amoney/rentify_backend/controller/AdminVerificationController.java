@@ -10,7 +10,9 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -69,13 +71,20 @@ public class AdminVerificationController {
                 PropertyVerificationStatus.ESCALATED_MANUAL_REVIEW
         ));
 
+        long verifiedAccounts = userRepository.findAll().stream()
+                .filter(u -> u.getIdentityStatus() == IdentityStatus.VERIFIED_IDENTITY).count();
+        long revokedAccounts = userRepository.findAll().stream()
+                .filter(u -> Boolean.FALSE.equals(u.getActive())).count();
+
         Map<String, Object> metrics = new HashMap<>();
         metrics.put("pendingApprovals", pendingTotal);
         metrics.put("pendingLandlords", pendingOwnership);
         metrics.put("pendingAgents", pendingIdentity);
-        metrics.put("verifiedPartners", verifiedTotal > 0 ? verifiedTotal : 1240);
+        metrics.put("verifiedPartners", verifiedTotal > 0 ? verifiedTotal : verifiedAccounts);
+        metrics.put("verifiedAccounts", verifiedAccounts);
+        metrics.put("revokedAccounts", revokedAccounts);
         metrics.put("biometricMatchRate", 99.4);
-        metrics.put("flaggedAlerts", flaggedCount > 0 ? flaggedCount : 12);
+        metrics.put("flaggedAlerts", flaggedCount);
 
         return ResponseEntity.ok(metrics);
     }
@@ -246,6 +255,174 @@ public class AdminVerificationController {
             default:
                 return ResponseEntity.badRequest().body(Map.of("error", "Unknown action: " + action));
         }
+    }
+
+    /**
+     * Identity / Verified Badge Queue
+     */
+    @GetMapping("/identity-verifications")
+    public ResponseEntity<?> getIdentityVerifications() {
+        List<VerificationProfile> profiles = profileRepository.findAll();
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (VerificationProfile p : profiles) {
+            User u = p.getUser();
+            if (u == null) continue;
+            Map<String, Object> item = new HashMap<>();
+            item.put("id", p.getId());
+            item.put("userId", u.getId());
+            item.put("fullName", u.getFullName());
+            item.put("email", u.getEmail());
+            item.put("role", u.getRole().name().replace("ROLE_", ""));
+            item.put("avatarUrl", u.getAvatarUrl());
+            item.put("status", p.getStatus().name());
+            item.put("idDocumentType", p.getIdDocumentType() != null ? p.getIdDocumentType().name() : null);
+            item.put("idNumber", p.getIdNumber());
+            item.put("faceMatchScore", p.getFaceMatchScore());
+            item.put("livenessScore", p.getLivenessScore());
+            item.put("idFrontSasUrl", blobStorageService.generateSasUrl(p.getIdFrontBlobName()));
+            item.put("idBackSasUrl", blobStorageService.generateSasUrl(p.getIdBackBlobName()));
+            item.put("selfieSasUrl", blobStorageService.generateSasUrl(p.getSelfieBlobName()));
+            item.put("submittedAt", p.getSubmittedAt() != null ? p.getSubmittedAt().toString() : null);
+            result.add(item);
+        }
+        return ResponseEntity.ok(result);
+    }
+
+    @PostMapping("/identity-verifications/{id}/action")
+    public ResponseEntity<?> executeIdentityAction(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserDetails userDetails,
+            @RequestBody Map<String, String> body) {
+        User admin = userRepository.findByEmail(userDetails.getUsername())
+                .orElseThrow(() -> new IllegalStateException("Admin user not found"));
+        VerificationProfile profile = profileRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Verification profile not found: " + id));
+
+        String action = body.get("action");
+        String remarks = body.get("remarks");
+        if (action == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Action parameter is required"));
+        }
+
+        User target = profile.getUser();
+        if ("APPROVE".equalsIgnoreCase(action)) {
+            profile.setStatus(IdentityStatus.VERIFIED_IDENTITY);
+            profile.setReviewedAt(LocalDateTime.now());
+            profile.setReviewer(admin);
+            target.setIdentityStatus(IdentityStatus.VERIFIED_IDENTITY);
+            userRepository.save(target);
+            profileRepository.save(profile);
+            auditService.logAudit("IDENTITY", profile.getId(), admin, AuditAction.ADMIN_APPROVED,
+                    "Admin issued verified identity badge to " + target.getEmail(), profile.getFaceMatchScore(), null);
+            return ResponseEntity.ok(Map.of("message", "Verified badge issued", "status", profile.getStatus().name()));
+        } else if ("REJECT".equalsIgnoreCase(action)) {
+            profile.setStatus(IdentityStatus.REJECTED);
+            profile.setRejectionReason(remarks != null ? remarks : "Identity verification rejected by admin.");
+            profile.setReviewedAt(LocalDateTime.now());
+            profile.setReviewer(admin);
+            target.setIdentityStatus(IdentityStatus.REJECTED);
+            userRepository.save(target);
+            profileRepository.save(profile);
+            auditService.logAudit("IDENTITY", profile.getId(), admin, AuditAction.ADMIN_REJECTED,
+                    "Admin rejected identity verification for " + target.getEmail(), profile.getFaceMatchScore(), null);
+            return ResponseEntity.ok(Map.of("message", "Identity verification rejected", "status", profile.getStatus().name()));
+        }
+        return ResponseEntity.badRequest().body(Map.of("error", "Unknown action: " + action));
+    }
+
+    /**
+     * Admin User Management: Search, Role Change, Access Grant/Revoke, Badge Toggle
+     */
+    @GetMapping("/users")
+    public ResponseEntity<?> getUsers(
+            @RequestParam(value = "q", required = false) String q,
+            @RequestParam(value = "role", defaultValue = "all") String roleFilter) {
+        String query = q != null ? q.toLowerCase(Locale.ROOT).trim() : "";
+        List<Map<String, Object>> users = userRepository.findAll().stream()
+                .filter(u -> {
+                    if (!query.isBlank()) {
+                        String name = u.getFullName() != null ? u.getFullName().toLowerCase(Locale.ROOT) : "";
+                        String email = u.getEmail() != null ? u.getEmail().toLowerCase(Locale.ROOT) : "";
+                        if (!name.contains(query) && !email.contains(query)) return false;
+                    }
+                    boolean isActive = u.getActive() == null || u.getActive();
+                    if ("REVOKED".equalsIgnoreCase(roleFilter)) return !isActive;
+                    if (!"all".equalsIgnoreCase(roleFilter)) {
+                        String normalized = u.getRole().name().replace("ROLE_", "");
+                        return normalized.equalsIgnoreCase(roleFilter);
+                    }
+                    return true;
+                })
+                .map(this::toAdminUserDto)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(users);
+    }
+
+    @PatchMapping("/users/{id}")
+    public ResponseEntity<?> updateUserAccessOrRole(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserDetails userDetails,
+            @RequestBody Map<String, Object> body) {
+        User admin = userRepository.findByEmail(userDetails.getUsername())
+                .orElseThrow(() -> new IllegalStateException("Admin user not found"));
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + id));
+
+        if (body.containsKey("role") && body.get("role") != null) {
+            String roleStr = body.get("role").toString().toUpperCase(Locale.ROOT);
+            Role nextRole = Role.valueOf(roleStr.startsWith("ROLE_") ? roleStr : "ROLE_" + roleStr);
+            user.setRole(nextRole);
+        }
+        if (body.containsKey("active") && body.get("active") != null) {
+            boolean active = Boolean.parseBoolean(body.get("active").toString());
+            user.setActive(active);
+            auditService.logAudit("USER", user.getId(), admin,
+                    active ? AuditAction.ADMIN_APPROVED : AuditAction.ADMIN_SUSPENDED,
+                    (active ? "Restored access for " : "Revoked access for ") + user.getEmail(), null, null);
+        }
+
+        return ResponseEntity.ok(toAdminUserDto(userRepository.save(user)));
+    }
+
+    @PostMapping("/users/{id}/badge")
+    public ResponseEntity<?> toggleUserBadge(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserDetails userDetails,
+            @RequestBody(required = false) Map<String, Object> body) {
+        User admin = userRepository.findByEmail(userDetails.getUsername())
+                .orElseThrow(() -> new IllegalStateException("Admin user not found"));
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + id));
+
+        boolean currentlyVerified = user.getIdentityStatus() == IdentityStatus.VERIFIED_IDENTITY;
+        boolean nextVerified = body != null && body.containsKey("verified")
+                ? Boolean.parseBoolean(body.get("verified").toString())
+                : !currentlyVerified;
+
+        user.setIdentityStatus(nextVerified ? IdentityStatus.VERIFIED_IDENTITY : IdentityStatus.UNVERIFIED);
+        if (user.getRole() == Role.ROLE_AGENT) {
+            user.setAgentStatus(nextVerified ? AgentStatus.VERIFIED_AGENT : AgentStatus.PENDING_REVIEW);
+        }
+        User saved = userRepository.save(user);
+        auditService.logAudit("USER", saved.getId(), admin,
+                nextVerified ? AuditAction.ADMIN_APPROVED : AuditAction.ADMIN_REJECTED,
+                (nextVerified ? "Granted verified badge to " : "Removed verified badge from ") + saved.getEmail(), null, null);
+        return ResponseEntity.ok(toAdminUserDto(saved));
+    }
+
+    private Map<String, Object> toAdminUserDto(User u) {
+        Map<String, Object> dto = new HashMap<>();
+        dto.put("id", u.getId());
+        dto.put("fullName", u.getFullName());
+        dto.put("name", u.getFullName());
+        dto.put("email", u.getEmail());
+        dto.put("role", u.getRole().name().replace("ROLE_", ""));
+        dto.put("identityStatus", u.getIdentityStatus().name());
+        dto.put("agentStatus", u.getAgentStatus().name());
+        dto.put("verified", u.getIdentityStatus() == IdentityStatus.VERIFIED_IDENTITY);
+        dto.put("active", u.getActive() == null || u.getActive());
+        dto.put("avatarUrl", u.getAvatarUrl());
+        return dto;
     }
 
     /**

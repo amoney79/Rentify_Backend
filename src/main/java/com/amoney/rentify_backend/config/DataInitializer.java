@@ -9,12 +9,14 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Component
 public class DataInitializer implements CommandLineRunner {
 
     private final UserRepository userRepository;
     private final PropertyRepository propertyRepository;
+    private final PropertyReviewRepository propertyReviewRepository;
     private final VerificationProfileRepository profileRepository;
     private final OwnershipVerificationRepository ownershipRepository;
     private final ChatMessageRepository chatMessageRepository;
@@ -24,6 +26,7 @@ public class DataInitializer implements CommandLineRunner {
     public DataInitializer(
             UserRepository userRepository,
             PropertyRepository propertyRepository,
+            PropertyReviewRepository propertyReviewRepository,
             VerificationProfileRepository profileRepository,
             OwnershipVerificationRepository ownershipRepository,
             ChatMessageRepository chatMessageRepository,
@@ -31,6 +34,7 @@ public class DataInitializer implements CommandLineRunner {
             PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.propertyRepository = propertyRepository;
+        this.propertyReviewRepository = propertyReviewRepository;
         this.profileRepository = profileRepository;
         this.ownershipRepository = ownershipRepository;
         this.chatMessageRepository = chatMessageRepository;
@@ -110,7 +114,11 @@ public class DataInitializer implements CommandLineRunner {
                 .bedrooms(2)
                 .bathrooms(2)
                 .imageUrl("https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=1200&q=80")
-                .verificationStatus(PropertyVerificationStatus.ELIGIBLE_FOR_REVIEW)
+                .amenities(List.of("WiFi", "Pool", "Gym", "Parking"))
+                .availability("AVAILABLE")
+                .viewsCount(1240L)
+                .featuredUntil(LocalDateTime.now().plusDays(5))
+                .verificationStatus(PropertyVerificationStatus.VERIFIED_OWNERSHIP)
                 .isPubliclyVisible(true)
                 .build();
         propertyRepository.save(p1);
@@ -127,10 +135,100 @@ public class DataInitializer implements CommandLineRunner {
                 .bedrooms(3)
                 .bathrooms(3)
                 .imageUrl("https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=1200&q=80")
+                .amenities(List.of("WiFi", "Gym", "Parking"))
+                .availability("AVAILABLE")
+                .viewsCount(480L)
                 .verificationStatus(PropertyVerificationStatus.PENDING_REVIEW)
                 .isPubliclyVisible(false)
                 .build();
         propertyRepository.save(p2);
+
+        Property p3 = Property.builder()
+                .landlord(agent)
+                .title("Modern 1BR Studio - Westlands")
+                .description("Bright modern 1 bedroom studio near Sarit Centre with rooftop gym, fiber WiFi, and basement parking.")
+                .propertyType("Apartment")
+                .county("Nairobi")
+                .sublocation("Westlands")
+                .address("Westlands Road, Nairobi")
+                .price(new BigDecimal("35000"))
+                .bedrooms(1)
+                .bathrooms(1)
+                .imageUrl("https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=1200&q=80")
+                .amenities(List.of("WiFi", "Gym", "Parking"))
+                .availability("AVAILABLE")
+                .viewsCount(890L)
+                .verificationStatus(PropertyVerificationStatus.VERIFIED_OWNERSHIP)
+                .isPubliclyVisible(true)
+                .build();
+        propertyRepository.save(p3);
+
+        Property p4 = Property.builder()
+                .landlord(landlord)
+                .title("Spacious Bedsitter - Roysambu")
+                .description("Clean, tiled bedsitter walking distance from TRM with reliable borehole water and CCTV security.")
+                .propertyType("Bedsitter")
+                .county("Nairobi")
+                .sublocation("Roysambu")
+                .address("TRM Drive, Roysambu")
+                .price(new BigDecimal("12000"))
+                .bedrooms(1)
+                .bathrooms(1)
+                .imageUrl("https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=1200&q=80")
+                .amenities(List.of("WiFi"))
+                .availability("AVAILABLE")
+                .viewsCount(640L)
+                .verificationStatus(PropertyVerificationStatus.VERIFIED_OWNERSHIP)
+                .isPubliclyVisible(true)
+                .build();
+        propertyRepository.save(p4);
+
+        Property p5 = Property.builder()
+                .landlord(landlord)
+                .title("Modern 3BR Garden Villa - Karen")
+                .description("Serene standalone 3-bedroom villa with lush private garden, swimming pool, and 24-hour manned gate in Karen.")
+                .propertyType("Villas")
+                .county("Nairobi")
+                .sublocation("Karen")
+                .address("Karen Hardy Road, Karen")
+                .price(new BigDecimal("85000"))
+                .bedrooms(3)
+                .bathrooms(3)
+                .imageUrl("https://images.unsplash.com/photo-1613977257363-707ba9348227?w=1200&q=80")
+                .amenities(List.of("WiFi", "Pool", "Parking"))
+                .availability("AVAILABLE")
+                .viewsCount(512L)
+                .verificationStatus(PropertyVerificationStatus.VERIFIED_OWNERSHIP)
+                .isPubliclyVisible(true)
+                .build();
+        propertyRepository.save(p5);
+
+        Property p6 = Property.builder()
+                .landlord(agent)
+                .title("Ocean Breeze Studio 2A - Kilifi")
+                .description("Breezy coastal studio minutes from Bofa Beach, furnished with high-speed WiFi and shaded parking.")
+                .propertyType("Studio")
+                .county("Kilifi")
+                .sublocation("Kilifi")
+                .address("Bofa Road, Kilifi")
+                .price(new BigDecimal("22000"))
+                .bedrooms(1)
+                .bathrooms(1)
+                .imageUrl("https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&q=80")
+                .amenities(List.of("WiFi", "Parking"))
+                .availability("AVAILABLE")
+                .viewsCount(289L)
+                .verificationStatus(PropertyVerificationStatus.VERIFIED_OWNERSHIP)
+                .isPubliclyVisible(true)
+                .build();
+        propertyRepository.save(p6);
+
+        propertyReviewRepository.save(PropertyReview.builder()
+                .property(p1)
+                .author(tenant)
+                .rating(5)
+                .comment("Visited Silver Towers Unit 4B and every detail matched the photos. Sarah was super professional and helpful!")
+                .build());
 
         // 6. Verification Profiles
         VerificationProfile agentProfile = VerificationProfile.builder()

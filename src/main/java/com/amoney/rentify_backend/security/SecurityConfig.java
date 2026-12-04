@@ -64,7 +64,8 @@ public class SecurityConfig {
                     "/h2-console/**",
                     "/data/storage/**"
                 ).permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/properties/public/**", "/api/properties").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/properties/mine").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/properties/public/**", "/api/properties", "/api/properties/*", "/api/properties/*/reviews").permitAll()
                 .requestMatchers(HttpMethod.POST,
                     "/api/payments/pay",
                     "/api/payments/card",

@@ -8,6 +8,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 
 @Document(collection="users")
 @Getter
@@ -43,15 +45,29 @@ public class User implements Serializable, MongoIdentifiable {
     @Builder.Default
     private AgentStatus agentStatus = AgentStatus.NOT_APPLICABLE;
 
+    @Builder.Default
+    private Boolean active = true;
+
     private String idNumber;
 
     private String avatarUrl;
 
     private String county;
 
+    private String bio;
+
+    private String gender;
+
+    private String birthday;
+
+    private String whatsappPhone;
+
     private String agencyName;
 
     private String agencyLicenseNumber;
+
+    @Builder.Default
+    private Set<Long> favoritePropertyIds = new HashSet<>();
 
     @CreatedDate
     @Builder.Default

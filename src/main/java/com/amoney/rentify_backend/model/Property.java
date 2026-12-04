@@ -6,6 +6,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Document(collection = "properties")
 @Getter
@@ -40,6 +42,17 @@ public class Property implements MongoIdentifiable {
     private Integer bathrooms;
 
     private String imageUrl;
+
+    @Builder.Default
+    private List<String> amenities = new ArrayList<>();
+
+    @Builder.Default
+    private String availability = "AVAILABLE"; // AVAILABLE, OCCUPIED
+
+    @Builder.Default
+    private Long viewsCount = 0L;
+
+    private LocalDateTime featuredUntil;
 
             @Builder.Default
     private PropertyVerificationStatus verificationStatus = PropertyVerificationStatus.UNVERIFIED;

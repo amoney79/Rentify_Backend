@@ -20,6 +20,8 @@ public class PaymentRequest {
     private String paymentMethod; // "MPESA" OR "CARD"
     private String status;         // "PENDING", "COMPLETED", OR "FAILED"
     private String mpesaReceiptNumber;
+    private Long viewingId;
+    private String propertyName;
 
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -88,5 +90,17 @@ public class PaymentRequest {
     }
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
-    } 
+    }
+    public Long getViewingId() {
+        return viewingId;
+    }
+    public void setViewingId(Long viewingId) {
+        this.viewingId = viewingId;
+    }
+    public String getPropertyName() {
+        return propertyName;
+    }
+    public void setPropertyName(String propertyName) {
+        this.propertyName = propertyName;
+    }
 }

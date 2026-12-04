@@ -71,6 +71,8 @@ public class PaymentController {
             payment.setAmount(request.getAmount());
             payment.setPaymentMethod("MPESA");
             payment.setStatus("PENDING");
+            payment.setViewingId(request.getViewingId());
+            payment.setPropertyName(request.getPropertyName());
             paymentRepository.save(payment);
 
             Map<String, Object> response = new HashMap<>();
@@ -146,6 +148,11 @@ public class PaymentController {
                 payment -> {
                     response.put("status", payment.getStatus());
                     response.put("receiptNumber", payment.getMpesaReceiptNumber());
+                    response.put("amount", payment.getAmount());
+                    response.put("paymentMethod", payment.getPaymentMethod());
+                    response.put("propertyName", payment.getPropertyName());
+                    response.put("viewingId", payment.getViewingId());
+                    response.put("createdAt", payment.getCreatedAt() != null ? payment.getCreatedAt().toString() : null);
                 },
                 () -> response.put("status", "NOT_FOUND")
         );

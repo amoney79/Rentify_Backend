@@ -131,8 +131,14 @@ public class AuthController {
         dto.put("role", user.getRole().name());
         dto.put("identityStatus", user.getIdentityStatus().name());
         dto.put("agentStatus", user.getAgentStatus().name());
+        dto.put("verified", user.getIdentityStatus() == com.amoney.rentify_backend.model.IdentityStatus.VERIFIED_IDENTITY);
+        dto.put("active", user.getActive() == null || user.getActive());
         dto.put("avatarUrl", user.getAvatarUrl());
         dto.put("county", user.getCounty());
+        dto.put("bio", user.getBio());
+        dto.put("gender", user.getGender());
+        dto.put("birthday", user.getBirthday());
+        dto.put("whatsappPhone", user.getWhatsappPhone());
         dto.put("agencyName", user.getAgencyName());
         dto.put("agencyLicenseNumber", user.getAgencyLicenseNumber());
         return dto;
