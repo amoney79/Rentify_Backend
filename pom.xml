@@ -36,6 +36,11 @@
 	<artifactId>tess4j</artifactId>
 	<version>5.12.0</version>
 	</dependency>
+	<dependency>
+	<groupId>org.apache.pdfbox</groupId>
+	<artifactId>pdfbox</artifactId>
+	<version>3.0.2</version>
+	</dependency>
 
 	<dependency>
 		<groupId>io.github.cdimascio</groupId>
@@ -89,16 +94,11 @@
 			<scope>runtime</scope>
 		</dependency>
 
-		<!-- Azure Blob Storage & Document Intelligence SDKs -->
+		<!-- Azure Blob Storage SDK -->
 		<dependency>
 			<groupId>com.azure</groupId>
 			<artifactId>azure-storage-blob</artifactId>
 			<version>12.28.1</version>
-		</dependency>
-		<dependency>
-			<groupId>com.azure</groupId>
-			<artifactId>azure-ai-formrecognizer</artifactId>
-			<version>4.1.6</version>
 		</dependency>
 
 		<!-- Text Matching & Levenshtein Distance -->

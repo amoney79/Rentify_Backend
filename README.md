@@ -148,6 +148,15 @@ kcb.stk.url=https://kcbgroup.com
 kcb.callback.url=https://ngrok-free.app
 ```
 
+### Identity and document verification
+
+Face comparisons use CompreFace's Verification API. Set `COMPRFACE_API_URL` to
+the CompreFace service URL and `COMPRFACE_API_KEY` to its verification-service
+key. OCR uses the installed Tesseract engine; set `TESSDATA_PATH` to its
+`tessdata` directory when it is not discoverable from the process environment.
+The returned biometric score is the face-match similarity; this flow does not
+perform liveness or spoof detection.
+
 ## 2. Start   Webhook Tunnel & Server
 ```bash
 # Terminal 1: Exponse local port 8080 for KCB callbacks 

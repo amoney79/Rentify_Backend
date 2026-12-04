@@ -55,44 +55,14 @@
     "description": "A description for 'azure.blob.local-storage-path'"
   },
   {
-    "name": "azure.ai.document-intelligence.api-key",
-    "type": "java.lang.String",
-    "description": "A description for 'azure.ai.document-intelligence.api-key'"
-  },
-  {
-    "name": "azure.ai.document-intelligence.endpoint",
-    "type": "java.lang.String",
-    "description": "A description for 'azure.ai.document-intelligence.endpoint'"
-  },
-  {
-    "name": "azure.ai.document-intelligence.mock-mode",
-    "type": "java.lang.String",
-    "description": "A description for 'azure.ai.document-intelligence.mock-mode'"
-  },
-  {
-    "name": "azure.ai.face.endpoint",
-    "type": "java.lang.String",
-    "description": "A description for 'azure.ai.face.endpoint'"
-  },
-  {
-    "name": "azure.ai.face.api-key",
-    "type": "java.lang.String",
-    "description": "A description for 'azure.ai.face.api-key'"
-  },
-  {
-    "name": "azure.ai.face.mock-mode",
-    "type": "java.lang.String",
-    "description": "A description for 'azure.ai.face.mock-mode'"
-  },
-  {
     "name": "rentify.verification.face-match-threshold",
     "type": "java.lang.String",
     "description": "A description for 'rentify.verification.face-match-threshold'"
   },
   {
-    "name": "rentify.verification.liveness-confidence-threshold",
+    "name": "rentify.verification.ocr.tessdata-path",
     "type": "java.lang.String",
-    "description": "A description for 'rentify.verification.liveness-confidence-threshold'"
+    "description": "Path to Tesseract's tessdata directory"
   },
   {
     "name": "rentify.verification.ownership-name-match-threshold",
@@ -187,12 +157,11 @@
   {
     "name": "compreFace.api.key",
     "type": "java.lang.String",
-    "description": "A description for 'compreFace.api.key'"
+    "description": "CompreFace verification service API key"
   },
-  
   {
     "name": "compreFace.api.url",
     "type": "java.lang.String",
-    "description": "A description for 'compreFace.api.url'"
+    "description": "CompreFace verification service base URL"
   }
 ]}

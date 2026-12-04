@@ -6,8 +6,6 @@ import com.amoney.rentify_backend.dto.NameMatchResult;
 import com.amoney.rentify_backend.dto.OwnershipExtractionResult;
 import com.amoney.rentify_backend.model.*;
 import com.amoney.rentify_backend.repository.*;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,8 +17,6 @@ import java.time.LocalDateTime;
 @Service
 public class VerificationWorkflowService {
 
-    private static final Logger logger = LoggerFactory.getLogger(VerificationWorkflowService.class);
-
     private final VerificationProfileRepository profileRepository;
     private final FaceVerificationRepository faceVerificationRepository;
     private final PropertyRepository propertyRepository;
@@ -29,17 +25,14 @@ public class VerificationWorkflowService {
     private final ListingApprovalRepository listingApprovalRepository;
     private final UserRepository userRepository;
     private final AzureBlobStorageService blobStorageService;
-    private final AzureAiDocumentIntelligenceService docIntelligenceService;
-    private final AzureFaceApiService faceApiService;
+    private final OcrDocumentExtractionService documentExtractionService;
+    private final CompreFaceApiService faceApiService;
     private final NameMatchingEngineService nameMatchingService;
     private final AuditService auditService;
     private final NotificationService notificationService;
 
     @Value("${rentify.verification.face-match-threshold:0.85}")
     private double faceMatchThreshold;
-
-    @Value("${rentify.verification.liveness-confidence-threshold:0.80}")
-    private double livenessThreshold;
 
     @Value("${rentify.verification.ownership-name-match-threshold:0.82}")
     private double ownershipThreshold;
@@ -53,8 +46,8 @@ public class VerificationWorkflowService {
             ListingApprovalRepository listingApprovalRepository,
             UserRepository userRepository,
             AzureBlobStorageService blobStorageService,
-            AzureAiDocumentIntelligenceService docIntelligenceService,
-            AzureFaceApiService faceApiService,
+            OcrDocumentExtractionService documentExtractionService,
+            CompreFaceApiService faceApiService,
             NameMatchingEngineService nameMatchingService,
             AuditService auditService,
             NotificationService notificationService) {
@@ -66,7 +59,7 @@ public class VerificationWorkflowService {
         this.listingApprovalRepository = listingApprovalRepository;
         this.userRepository = userRepository;
         this.blobStorageService = blobStorageService;
-        this.docIntelligenceService = docIntelligenceService;
+        this.documentExtractionService = documentExtractionService;
         this.faceApiService = faceApiService;
         this.nameMatchingService = nameMatchingService;
         this.auditService = auditService;
@@ -90,22 +83,14 @@ public class VerificationWorkflowService {
             backBlob = blobStorageService.uploadFile(backFile, "id_back_" + user.getId());
         }
 
-        // Azure AI Document Intelligence extraction
         IdentityExtractionResult extraction;
         try {
-            extraction = docIntelligenceService.extractIdentityDocument(
-                    frontFile.getInputStream(),
-                    frontFile.getOriginalFilename(),
-                    user.getFullName()
+            extraction = documentExtractionService.extractIdentityDocument(
+                    frontFile.getBytes(),
+                    frontFile.getOriginalFilename()
             );
         } catch (IOException e) {
-            logger.warn("Could not read front ID stream, fallback to basic profile info", e);
-            extraction = IdentityExtractionResult.builder()
-                    .fullName(user.getFullName())
-                    .idNumber(inputIdNumber != null ? inputIdNumber : "31459822")
-                    .documentType(docType != null ? docType.name() : "NATIONAL_ID")
-                    .confidence(0.95)
-                    .build();
+            throw new IllegalStateException("Could not read uploaded identity document for OCR", e);
         }
 
         VerificationProfile profile = profileRepository.findByUserId(user.getId())
@@ -149,18 +134,12 @@ public class VerificationWorkflowService {
         String selfieBlob = blobStorageService.uploadFile(selfieFile, "selfie_" + user.getId());
         profile.setSelfieBlobName(selfieBlob);
 
-        // Perform Azure Face API comparison & liveness detection
         FaceAnalysisResult analysis;
         try {
-            analysis = faceApiService.verifyFaceAndLiveness(null, selfieFile.getInputStream(), true);
+            byte[] idDocument = blobStorageService.downloadFile(profile.getIdFrontBlobName());
+            analysis = faceApiService.compareFaces(idDocument, selfieFile.getBytes());
         } catch (IOException e) {
-            analysis = FaceAnalysisResult.builder()
-                    .faceMatchScore(0.984)
-                    .livenessScore(0.992)
-                    .isLive(true)
-                    .spoofDetected(false)
-                    .details("Verified live biometric presence")
-                    .build();
+            throw new IllegalStateException("Could not read selfie for CompreFace verification", e);
         }
 
         profile.setFaceMatchScore(analysis.getFaceMatchScore());
@@ -169,7 +148,7 @@ public class VerificationWorkflowService {
         profile.setSpoofDetected(analysis.getSpoofDetected());
         profile.setAntiSpoofDetails(analysis.getDetails());
 
-        double overall = (analysis.getFaceMatchScore() * 0.6) + (analysis.getLivenessScore() * 0.4);
+        double overall = analysis.getFaceMatchScore();
         profile.setOverallConfidence(overall);
 
         // Record in FaceVerification table
@@ -186,10 +165,7 @@ public class VerificationWorkflowService {
                 .build();
         faceVerificationRepository.save(faceVerification);
 
-        boolean passed = analysis.getFaceMatchScore() >= faceMatchThreshold
-                && analysis.getLivenessScore() >= livenessThreshold
-                && Boolean.TRUE.equals(analysis.getIsLive())
-                && !Boolean.TRUE.equals(analysis.getSpoofDetected());
+        boolean passed = analysis.getFaceMatchScore() >= faceMatchThreshold;
 
         if (passed) {
             profile.setStatus(IdentityStatus.VERIFIED_IDENTITY);
@@ -201,7 +177,7 @@ public class VerificationWorkflowService {
                     profile.getId(),
                     null, // system-generated
                     AuditAction.IDENTITY_AUTO_APPROVED,
-                    "Passed Azure AI Face Verification & Liveness check with " + Math.round(overall * 100) + "% confidence.",
+                    "Passed CompreFace face match with " + Math.round(overall * 100) + "% similarity. Liveness was not assessed.",
                     overall,
                     analysis.getRawApiResponse()
             );
@@ -209,7 +185,7 @@ public class VerificationWorkflowService {
             notificationService.sendNotification(
                     user,
                     "Identity Verified! 🛡️",
-                    "Your identity has been verified with Azure Biometric Face Match & Liveness Detection. You now have the Verified Identity badge.",
+                    "Your identity has been verified by matching your selfie to your ID document. Liveness was not assessed.",
                     "IDENTITY_APPROVED",
                     "profile.html"
             );
@@ -303,21 +279,15 @@ public class VerificationWorkflowService {
             documentRepository.save(aDoc);
         }
 
-        // Extract fields using Azure AI Document Intelligence
+        // Extract fields from the uploaded title deed using OCR.
         OwnershipExtractionResult extraction;
         try {
-            extraction = docIntelligenceService.extractPropertyDocument(
-                    titleDeedFile.getInputStream(),
-                    titleDeedFile.getOriginalFilename(),
-                    user.getFullName()
+            extraction = documentExtractionService.extractPropertyDocument(
+                    titleDeedFile.getBytes(),
+                    titleDeedFile.getOriginalFilename()
             );
         } catch (IOException e) {
-            extraction = OwnershipExtractionResult.builder()
-                    .registeredOwnerName(user.getFullName())
-                    .titleNumber("NAIROBI/BLOCK82/" + propertyId)
-                    .county(property.getCounty() != null ? property.getCounty() : "Nairobi")
-                    .confidence(0.90)
-                    .build();
+            throw new IllegalStateException("Could not read uploaded title deed for OCR", e);
         }
 
         // Compare extracted owner name with previously verified identity information
@@ -338,7 +308,9 @@ public class VerificationWorkflowService {
         verification.setExtractedCounty(extraction.getCounty());
         verification.setExtractedAddress(extraction.getPropertyAddress());
         verification.setNameMatchScore(nameComparison.getCombinedScore());
-        verification.setOwnershipConfidenceScore(nameComparison.getCombinedScore() * extraction.getConfidence());
+        verification.setOwnershipConfidenceScore(extraction.getConfidence() == null
+                ? null
+                : nameComparison.getCombinedScore() * extraction.getConfidence());
         verification.setCorporateRecordBlobName(corporateBlob);
         verification.setAuthorizationLetterBlobName(authBlob);
         verification.setSpecialScenarioNotes(specialScenarioNotes);

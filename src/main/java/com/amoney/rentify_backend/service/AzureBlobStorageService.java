@@ -145,6 +145,32 @@ public class AzureBlobStorageService {
         }
     }
 
+    public byte[] downloadFile(String blobName) {
+        if (blobName == null || blobName.isBlank()) {
+            throw new IllegalArgumentException("Blob name cannot be empty");
+        }
+
+        if (mockMode) {
+            try {
+                return Files.readAllBytes(Paths.get(localStoragePath).resolve(blobName));
+            } catch (IOException e) {
+                throw new IllegalStateException("Could not read locally stored verification document", e);
+            }
+        }
+
+        try {
+            BlobServiceClient client = new BlobServiceClientBuilder()
+                    .connectionString(connectionString)
+                    .buildClient();
+            return client.getBlobContainerClient(containerName)
+                    .getBlobClient(blobName)
+                    .downloadContent()
+                    .toBytes();
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not download verification document from Azure Blob Storage", e);
+        }
+    }
+
     private String saveLocally(MultipartFile file, String blobName) {
         try {
             Path dir = Paths.get(localStoragePath);

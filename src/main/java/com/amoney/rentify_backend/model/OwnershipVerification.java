@@ -27,7 +27,7 @@ public class OwnershipVerification implements MongoIdentifiable {
             @Builder.Default
     private OwnershipType ownershipType = OwnershipType.INDIVIDUAL;
 
-    // Extracted Fields from Azure AI Document Intelligence
+    // Fields extracted from the uploaded title deed using OCR
     private String extractedOwnerName;
 
     private String extractedTitleNumber;
