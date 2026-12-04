@@ -169,12 +169,151 @@ ngrok http 8080
 ---
 
 ## API Reference
-| Method | Endpoint | Description | Payload / Params |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/payments/pay` | Initiates KCB Buni M-Pesa STK Push | `{"phoneNumber": "2547...", "amount": "4500"}` |
-| `POST` | `/api/payments/card` | Processes Visa / Mastercard checkout | `{"amount": "4500", "cardNumber": "..."}` |
-| `GET` | `/api/payments/status/{ref}` | Polls real-time transaction status from MongoDB | Path variable: `CheckoutRequestID` or `VISA-...` |
-| `POST` | `/api/payments/callback` | Asynchronous webhook for KCB Buni confirmations | KCB STK Callback JSON |
+The current payment routes are `POST /api/payments/pay`, `GET
+/api/payments/status/{reference}`, and `POST /api/payments/callback`.
+`POST /api/payments/card` currently returns `501 Not Implemented`; card
+payments are not configured.
+
+## Frontend API contract and implementation status
+
+The endpoint list below is the requested frontend contract, based on the
+provided API requirements. **None of these routes use an `/api/v1` prefix in
+the current backend**; controller routes currently start with `/api`. A route
+is marked **Partial** when a related endpoint exists but its path, request or
+response shape, authorization, or required behavior does not match the
+contract. **Missing** means there is no corresponding implemented endpoint.
+
+Statuses are based on the controller mappings and service behavior in this
+repository, not on frontend mock data.
+
+### Authentication and accounts
+
+| Method | Expected endpoint (`/api/v1`) | Status | Current backend / notes |
+|---|---|---|---|
+| `POST` | `/auth/register` | Partial | `POST /api/auth/register`; returns `token` (not `accessToken`); role names use `ROLE_...`. |
+| `POST` | `/auth/login` | Partial | `POST /api/auth/login`; returns `token` (not `accessToken`). |
+| `POST` | `/auth/refresh` | Missing | No refresh-token route. |
+| `POST` | `/auth/logout` | Missing | No token/session revocation route. |
+| `GET` | `/auth/me` | Partial | `GET /api/auth/me`; returns the current user, but the contract response shape differs. |
+| `PATCH` | `/users/me` | Missing | No profile-update route. |
+| `POST` | `/auth/password/forgot` | Missing | No password-reset request route. |
+| `POST` | `/auth/password/reset` | Missing | No password-reset route. |
+| `PATCH` | `/users/me/password` | Missing | No change-password route. |
+
+### Property marketplace
+
+| Method | Expected endpoint (`/api/v1`) | Status | Current backend / notes |
+|---|---|---|---|
+| `GET` | `/properties` | Partial | `GET /api/properties` exists but returns all properties without search, filters, or pagination. Use `/api/properties/public` for the public feed. |
+| `GET` | `/properties/{propertyId}` | Partial | `GET /api/properties/{id}` exists; listing response is smaller than the contract and does not enforce public visibility. |
+| `POST` | `/landlord/properties` | Partial | `POST /api/properties` creates a property; it does not enforce verified-landlord/agent role requirements. |
+| `PATCH` | `/landlord/properties/{propertyId}` | Missing | No property-edit route. |
+| `DELETE` | `/landlord/properties/{propertyId}` | Missing | No property archive/delete route. |
+| `POST` | `/uploads/property-images` | Missing | No listing-image upload route. |
+| `GET` | `/landlord/properties` | Missing | No owner-scoped property list. |
+| `PUT` | `/landlord/properties/{propertyId}/availability` | Missing | No availability-management route. |
+| `POST` | `/landlord/properties/{propertyId}/promotion` | Missing | No promotion or featured-listing route. |
+| `GET` | `/users/me/favorites` | Missing | No favorites API. |
+| `PUT` | `/users/me/favorites/{propertyId}` | Missing | No favorites API. |
+| `DELETE` | `/users/me/favorites/{propertyId}` | Missing | No favorites API. |
+| `GET` | `/properties/{propertyId}/reviews` | Missing | No reviews API. |
+| `POST` | `/properties/{propertyId}/reviews` | Missing | No reviews API. |
+
+### Viewings and bookings
+
+| Method | Expected endpoint (`/api/v1`) | Status | Current backend / notes |
+|---|---|---|---|
+| `GET` | `/properties/{propertyId}/viewing-slots` | Missing | No slot-availability endpoint. |
+| `POST` | `/viewings` | Partial | `POST /api/viewings/schedule`; expects `propertyId`, `viewingDate`, `viewingTime`, and `notes`. It does not reserve/check slots or calculate a viewing payment. |
+| `GET` | `/viewings/me` | Partial | `GET /api/viewings/my-requests`; returns requests for the current user, with a different route and response contract. |
+| `GET` | `/viewings/{viewingId}` | Missing | No single-viewing lookup route. |
+| `PATCH` | `/landlord/viewings/{viewingId}` | Partial | `POST /api/viewings/{id}/respond` exists, but is not the expected route/method and does not verify the respondent is a viewing participant. |
+| `POST` | `/landlord/viewings/{viewingId}/check-in` | Missing | No check-in route. |
+| `POST` | `/viewings/{viewingId}/cancel` | Missing | No cancellation route. |
+
+### Payments and receipts
+
+| Method | Expected endpoint (`/api/v1`) | Status | Current backend / notes |
+|---|---|---|---|
+| `POST` | `/payments` | Partial | Legacy `POST /api/payments/pay` starts M-Pesa using client-supplied `amount` and `phoneNumber`; it is not linked to a viewing. |
+| `GET` | `/payments/{paymentId}` | Partial | `GET /api/payments/status/{reference}` reads by provider reference, not payment ID, and is public. |
+| `GET` | `/viewings/{viewingId}/receipt` | Missing | No receipt endpoint. |
+| `POST` | `/payments/{paymentId}/refund` | Missing | No refund endpoint. |
+| `POST` | `/webhooks/payments/{provider}` | Partial | `POST /api/payments/callback` handles an M-Pesa callback, but does not verify a provider signature. |
+| `POST` | `/payments` (card method) | Missing | `POST /api/payments/card` exists but returns `501 Not Implemented`; no card checkout is configured. |
+
+### Identity verification (KYC)
+
+| Method | Expected endpoint (`/api/v1`) | Status | Current backend / notes |
+|---|---|---|---|
+| `POST` | `/kyc/identity` | Partial | `POST /api/verification/identity/upload-id`; multipart fields are `frontFile`, optional `backFile`, optional `idNumber`, and optional `documentType`. |
+| `POST` | `/kyc/identity/{verificationId}/liveness` | Partial | `POST /api/verification/identity/biometric-check` compares the selfie to the stored ID with CompreFace; no liveness or spoof detection is performed. |
+| `GET` | `/kyc/identity/{verificationId}` | Missing | No lookup by verification ID. |
+| `GET` | `/users/me/verification` | Partial | `GET /api/verification/identity/status` returns the signed-in user's status under a different path and shape. |
+
+Property ownership verification also has `POST /api/verification/property/submit`
+and `GET /api/verification/property/status/{propertyId}`. OCR/CompreFace
+verification needs `COMPRFACE_API_URL`, `COMPRFACE_API_KEY`, and a working
+Tesseract installation; the API does not provide biometric liveness checks.
+
+### Chat and real-time messaging
+
+| Method | Expected endpoint (`/api/v1`) | Status | Current backend / notes |
+|---|---|---|---|
+| `GET` | `/conversations` | Partial | `GET /api/chat/conversations`; response differs and may include a hard-coded demo conversation. |
+| `POST` | `/conversations` | Missing | No create/find conversation endpoint. |
+| `GET` | `/conversations/{conversationId}` | Missing | No conversation-header endpoint. |
+| `GET` | `/conversations/{conversationId}/messages` | Partial | `GET /api/chat/conversations/{conversationId}/messages` exists but does not check conversation membership. |
+| `POST` | `/conversations/{conversationId}/messages` | Partial | `POST /api/chat/messages` exists; it takes `recipientId` in the body instead of a conversation ID in the path. |
+| `POST` | `/conversations/{conversationId}/read` | Partial | `POST /api/chat/conversations/{conversationId}/read`; it does not verify the current user is a participant. |
+| `POST` | `/uploads/chat-attachments` | Partial | `POST /api/chat/messages/upload` exists; response uses `blobName`/`url` rather than an attachment ID, and does not associate the upload with a conversation. |
+| `POST` | `/conversations/{conversationId}/typing` | Missing | No typing-indicator route or event. |
+
+WebSocket endpoints are `/ws` and `/ws-sockjs`. Current STOMP application
+destinations include `/app/chat.send` and `/app/webrtc.signal`; saved chat
+messages are broadcast to `/topic/messages/{conversationId}`. These do not
+implement the contract's `/user/queue/conversations`,
+`/topic/conversations/{conversationId}`, or typing destinations. WebSocket
+authorization and conversation membership checks are not implemented.
+
+### Landlord/agent dashboard
+
+| Method | Expected endpoint (`/api/v1`) | Status | Current backend / notes |
+|---|---|---|---|
+| `GET` | `/landlord/dashboard` | Missing | No landlord dashboard endpoint. |
+| `GET` | `/landlord/viewings` | Missing | No owner-scoped viewing queue. |
+| `GET` | `/landlord/properties` | Missing | No owner-scoped property list. |
+| `POST` | `/landlord/properties` | Partial | Generic `POST /api/properties` exists; role and verification requirements are not enforced. |
+| `PATCH` | `/landlord/properties/{propertyId}` | Missing | No property-edit route. |
+| `POST` | `/landlord/properties/{propertyId}/promotion` | Missing | No promotion route. |
+
+### Admin and verification review
+
+| Method | Expected endpoint (`/api/v1`) | Status | Current backend / notes |
+|---|---|---|---|
+| `GET` | `/admin/dashboard` | Partial | `GET /api/admin/metrics`; response contains placeholder metrics and has a different shape. |
+| `GET` | `/admin/verifications` | Partial | `GET /api/admin/verifications`; supports role/search filters, not the expected status/type contract. |
+| `GET` | `/admin/verifications/{verificationId}` | Partial | `GET /api/admin/verifications/{id}` returns an ownership dossier, not a unified identity/partner review object. |
+| `POST` | `/admin/verifications/{verificationId}/decision` | Partial | `POST /api/admin/verifications/{id}/action` supports approve/reject/escalate/request-docs with different request fields. |
+| `GET` | `/admin/users` | Missing | No admin user search route. |
+| `PATCH` | `/admin/users/{userId}` | Missing | No admin user-management route. |
+| `POST` | `/admin/users/{userId}/badge` | Missing | No badge-management route. |
+
+Current admin routes are restricted to `ADMIN` or `VERIFICATION_OFFICER` roles.
+The existing additional route `GET /api/admin/audit-logs` returns audit logs.
+
+### Other existing routes not in the frontend contract
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/chat/webrtc/ice-servers` | Return WebRTC ICE server configuration. |
+| `POST` | `/api/ocr` | Extract text from an uploaded document using Tesseract. |
+| `GET` | `/data/storage/{blobName}` | Serve a locally stored upload. |
+
+Use the **Current backend / notes** column as the working route reference. Rows
+marked **Missing** need implementation before the frontend can call the expected
+contract. Rows marked **Partial** need route/shape alignment and may also need
+the security or business-rule work described in the notes.
 
 
 ---
