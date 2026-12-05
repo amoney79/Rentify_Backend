@@ -1,9 +1,9 @@
 package com.amoney.rentify_backend.service;
 
 import com.amoney.rentify_backend.dto.FaceAnalysisResult;
-import com.azure.core.http.netty.implementation.ReadTimeoutHandler;
 
 import io.netty.channel.ChannelOption;
+import io.netty.handler.timeout.ReadTimeoutHandler;
 import reactor.netty.http.client.HttpClient;
 
 import org.springframework.beans.factory.annotation.Value;
