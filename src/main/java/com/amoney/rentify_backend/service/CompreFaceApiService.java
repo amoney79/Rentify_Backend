@@ -86,6 +86,7 @@ public class CompreFaceApiService {
     private URI verificationUri() {
         String baseUrl = apiUrl.replaceAll("/+$", "");.
         String fullUrl = baseUrl.endsWith(VERIFY_PATH) ? baseUrl : baseUrl + VERIFY_PATH;
+        URI uri = URI.create(fullUrl);
         return baseUrl.endsWith(VERIFY_PATH) ? baseUrl : baseUrl + VERIFY_PATH;
     }
 
