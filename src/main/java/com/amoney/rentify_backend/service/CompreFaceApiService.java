@@ -1,9 +1,16 @@
 package com.amoney.rentify_backend.service;
 
 import com.amoney.rentify_backend.dto.FaceAnalysisResult;
+import com.azure.core.http.netty.implementation.ReadTimeoutHandler;
+
+import io.netty.channel.ChannelOption;
+import reactor.netty.http.client.HttpClient;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.ClientHttpRequestFactory;
+import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -20,7 +27,9 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
+import java.time.Duration;
 import java.util.Iterator;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class CompreFaceApiService {
@@ -36,7 +45,15 @@ public class CompreFaceApiService {
     private String apiKey;
 
     public CompreFaceApiService(RestClient.Builder restClientBuilder) {
-        this.restClient = restClientBuilder.build();
+        HttpClient httpClient = HttpClient.create()
+                .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 15000)
+                .responseTimeout(Duration.ofSeconds(60))
+                .doOnConnect(conn -> conn.addHandlerLast(
+                    new ReadTimeoutHandler(60, TimeUnit.SECONDS)));
+
+        this.restClient = restClientBuilder
+        .requestFactory((ClientHttpRequestFactory) new ReactorClientHttpConnector(httpClient))
+        .build();
     }
 
     public FaceAnalysisResult compareFaces(byte[] idDocument, byte[] selfie) {
