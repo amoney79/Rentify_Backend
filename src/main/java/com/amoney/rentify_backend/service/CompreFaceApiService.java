@@ -46,9 +46,11 @@ public class CompreFaceApiService {
             throw new IllegalStateException("CompreFace URL and API key must be configured before face verification");
         }
 
+        URI targetUri = verificationUri();
+
         MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
-        form.add("file1", imageResource(toFaceImage(idDocument), "id-document"));
-        form.add("file2", imageResource(selfie, "selfie"));
+        form.add("source_image", imageResource(toFaceImage(idDocument), "id-document"));
+        form.add("target_image", imageResource(selfie, "selfie"));
 
         JsonNode response = restClient.post()
                 .uri(verificationUri())
