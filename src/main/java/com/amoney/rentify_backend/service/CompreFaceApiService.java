@@ -48,7 +48,7 @@ public class CompreFaceApiService {
         HttpClient httpClient = HttpClient.create()
                 .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 15000)
                 .responseTimeout(Duration.ofSeconds(60))
-                .doOnConnect(conn -> conn.addHandlerLast(
+                .doOnConnected(conn -> conn.addHandlerLast(
                     new ReadTimeoutHandler(60, TimeUnit.SECONDS)));
 
         this.restClient = restClientBuilder
