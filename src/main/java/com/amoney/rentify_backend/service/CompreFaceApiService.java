@@ -19,6 +19,7 @@ import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.net.URI;
 import java.util.Iterator;
 
 @Service
@@ -82,8 +83,9 @@ public class CompreFaceApiService {
                 .build();
     }
 
-    private String verificationUri() {
-        String baseUrl = apiUrl.replaceAll("/+$", "");
+    private URI verificationUri() {
+        String baseUrl = apiUrl.replaceAll("/+$", "");.
+        String fullUrl = baseUrl.endsWith(VERIFY_PATH) ? baseUrl : baseUrl + VERIFY_PATH;
         return baseUrl.endsWith(VERIFY_PATH) ? baseUrl : baseUrl + VERIFY_PATH;
     }
 
