@@ -87,7 +87,10 @@ public class CompreFaceApiService {
         String baseUrl = apiUrl.replaceAll("/+$", "");.
         String fullUrl = baseUrl.endsWith(VERIFY_PATH) ? baseUrl : baseUrl + VERIFY_PATH;
         URI uri = URI.create(fullUrl);
-        return baseUrl.endsWith(VERIFY_PATH) ? baseUrl : baseUrl + VERIFY_PATH;
+        if(uri.getScheme() == null || uri.getHost() == null ) {
+            throw new IllegalStateException("Invalid coprreFace.api.url: '" + apiUrl + "'. Include scheme and host, e.g. http://localhost:8080");
+        }
+        return uri;
     }
 
     private ByteArrayResource imageResource(byte[] bytes, String name) {
